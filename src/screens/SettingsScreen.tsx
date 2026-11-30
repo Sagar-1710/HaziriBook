@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PinPad } from '../components/PinPad';
 import { AppButton, AppSwitch, Card, Chip, IconBadge, Screen, SectionTitle, Sheet } from '../components/ui';
 import { useApp } from '../context/AppProvider';
-import { clearAllData, seedSampleData } from '../db/seed';
+import { clearAllData } from '../db/seed';
 import { LANGUAGES } from '../i18n/translations';
 import { pickBackupFile, readBackupText, restoreBackup, shareBackupFile, writeBackupFile } from '../services/backup';
 import { cancelDailyReminder, enableDailyReminder } from '../services/reminder';
@@ -143,20 +143,6 @@ export default function SettingsScreen() {
       </Card>
 
       <Card style={{ gap: 14 }}>
-        <GroupHeader icon="💱" title={t('settingsCurrency')} />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {['₹', '$', '€'].map((symbol) => (
-            <Chip
-              key={symbol}
-              label={symbol}
-              active={settings.currency === symbol}
-              onPress={() => updateSettings({ currency: symbol })}
-            />
-          ))}
-        </View>
-      </Card>
-
-      <Card style={{ gap: 14 }}>
         <GroupHeader icon="🎨" title={t('settingsTheme')} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Chip
@@ -230,7 +216,6 @@ export default function SettingsScreen() {
         <Text style={{ fontSize: type.tiny, color: colors.muted, marginTop: -4 }}>{t('settingsBackupHint')}</Text>
         <AppButton label={t('settingsRestore')} variant="ghost" onPress={restore} />
         <Text style={{ fontSize: type.tiny, color: colors.muted, marginTop: -4 }}>{t('settingsRestoreHint')}</Text>
-        <AppButton label={t('settingsSample')} variant="ghost" onPress={() => seedSampleData()} />
         <AppButton label={t('settingsErase')} variant="danger" onPress={erase} />
       </Card>
 

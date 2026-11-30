@@ -84,36 +84,6 @@ export default function WorkersScreen() {
                 {worker.phone ? `  ·  ${worker.phone}` : ''}
               </Text>
             </View>
-
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                paddingHorizontal: 10,
-                minHeight: 28,
-                borderRadius: 999,
-                backgroundColor: worker.is_active ? colors.successSoft : colors.cardAlt,
-              }}
-            >
-              <View
-                style={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: 4,
-                  backgroundColor: worker.is_active ? colors.success : colors.muted,
-                }}
-              />
-              <Text
-                style={{
-                  fontSize: type.tiny,
-                  fontWeight: '700',
-                  color: worker.is_active ? colors.success : colors.muted,
-                }}
-              >
-                {worker.is_active ? t('workersActive') : t('workersInactive')}
-              </Text>
-            </View>
           </Card>
         </Pressable>
       ))}

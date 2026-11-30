@@ -2,7 +2,6 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { useColorScheme } from 'react-native';
 
 import { migrate } from '../db/schema';
-import { seedIfEmpty } from '../db/seed';
 import { formatMoney, parseAmount } from '../domain/money';
 import { MONTHS, WEEKDAYS_SHORT, translate, type Language, type TranslationKey } from '../i18n/translations';
 import { getAllSettings, setSetting } from '../services/settings';
@@ -67,7 +66,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     migrate();
-    seedIfEmpty();
     const loaded = readSettings();
     setSettings(loaded);
     setLocked(Boolean(loaded.pin));
