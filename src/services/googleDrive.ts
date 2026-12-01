@@ -1,9 +1,5 @@
-import {
-  GoogleSignin,
-  isErrorWithCode,
-  isSuccessResponse,
-  statusCodes,
-} from '@react-native-google-signin/google-signin';
+import type * as GoogleSigninModule from '@react-native-google-signin/google-signin';
+import { TurboModuleRegistry } from 'react-native';
 
 import { BACKUP_FILE_NAME, DRIVE_APPDATA_SCOPE, GOOGLE_WEB_CLIENT_ID } from '../config/google';
 
@@ -12,6 +8,7 @@ const DRIVE_UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';
 
 /** Everything that can go wrong is reported with one of these codes. */
 export type CloudErrorCode =
+  | 'native-unavailable'
   | 'not-configured'
   | 'cancelled'
   | 'no-internet'
@@ -38,21 +35,48 @@ type DriveRequest = {
 
 type DriveFile = { id: string; modifiedTime: string };
 
+let cachedModule: typeof GoogleSigninModule | null | undefined;
 let configured = false;
 
-function configure(): void {
-  if (configured) return;
-  GoogleSignin.configure({
-    scopes: [DRIVE_APPDATA_SCOPE],
-    ...(GOOGLE_WEB_CLIENT_ID ? { webClientId: GOOGLE_WEB_CLIENT_ID } : {}),
-  });
-  configured = true;
+/**
+ * Lazy-loads the native Google Sign-In module only when `RNGoogleSignin` is
+ * registered in the binary so Expo Go can still boot and run offline features.
+ */
+function loadGoogleSignin(): typeof GoogleSigninModule | null {
+  if (cachedModule !== undefined) return cachedModule;
+  if (!TurboModuleRegistry.get('RNGoogleSignin')) {
+    cachedModule = null;
+    return null;
+  }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  cachedModule = require('@react-native-google-signin/google-signin') as typeof GoogleSigninModule;
+  return cachedModule;
+}
+
+function requireGoogleSignin(): typeof GoogleSigninModule {
+  const mod = loadGoogleSignin();
+  if (!mod) throw new CloudError('native-unavailable');
+  return mod;
+}
+
+function configure(): typeof GoogleSigninModule | null {
+  const mod = loadGoogleSignin();
+  if (!mod) return null;
+  if (!configured) {
+    mod.GoogleSignin.configure({
+      scopes: [DRIVE_APPDATA_SCOPE],
+      ...(GOOGLE_WEB_CLIENT_ID ? { webClientId: GOOGLE_WEB_CLIENT_ID } : {}),
+    });
+    configured = true;
+  }
+  return mod;
 }
 
 function toCloudError(error: unknown): CloudError {
   if (error instanceof CloudError) return error;
-  if (isErrorWithCode(error)) {
-    if (error.code === statusCodes.SIGN_IN_CANCELLED || error.code === statusCodes.IN_PROGRESS) {
+  const mod = loadGoogleSignin();
+  if (mod && mod.isErrorWithCode(error)) {
+    if (error.code === mod.statusCodes.SIGN_IN_CANCELLED || error.code === mod.statusCodes.IN_PROGRESS) {
       return new CloudError('cancelled');
     }
     const message = String((error as { message?: unknown }).message ?? '');
@@ -85,18 +109,20 @@ function toCloudError(error: unknown): CloudError {
 // ---------------------------------------------------------------- account
 
 export function isSignedIn(): boolean {
-  configure();
-  return GoogleSignin.getCurrentUser() !== null;
+  const mod = configure();
+  return mod ? mod.GoogleSignin.getCurrentUser() !== null : false;
 }
 
 export function currentEmail(): string | null {
-  configure();
-  return GoogleSignin.getCurrentUser()?.user.email ?? null;
+  const mod = configure();
+  return mod ? (mod.GoogleSignin.getCurrentUser()?.user.email ?? null) : null;
 }
 
 /** Opens the Google account picker. Resolves with the signed-in email. */
 export async function signIn(): Promise<string> {
+  const mod = requireGoogleSignin();
   configure();
+  const { GoogleSignin, isSuccessResponse } = mod;
   try {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
     // Clear any leftover native session so tapping "Sign in" always shows the account picker.
@@ -125,12 +151,15 @@ export async function signIn(): Promise<string> {
 }
 
 export async function signOut(): Promise<void> {
-  configure();
-  await GoogleSignin.signOut().catch(() => null);
+  const mod = configure();
+  if (!mod) return;
+  await mod.GoogleSignin.signOut().catch(() => null);
 }
 
 async function accessToken(): Promise<string> {
+  const mod = requireGoogleSignin();
   configure();
+  const { GoogleSignin } = mod;
   if (!GoogleSignin.getCurrentUser()) {
     // The native session survives app restarts; restore it silently instead of
     // asking the user to tap "Sign in" again.
@@ -147,6 +176,7 @@ async function accessToken(): Promise<string> {
 }
 
 async function driveFetch(url: string, init: DriveRequest = {}) {
+  const mod = requireGoogleSignin();
   const send = async (bearer: string) => {
     try {
       return await fetch(url, {
@@ -163,7 +193,7 @@ async function driveFetch(url: string, init: DriveRequest = {}) {
   let response = await send(token);
   if (response.status === 401) {
     // Android caches access tokens; drop the stale one and retry once.
-    await GoogleSignin.clearCachedAccessToken(token).catch(() => null);
+    await mod.GoogleSignin.clearCachedAccessToken(token).catch(() => null);
     token = await accessToken();
     response = await send(token);
   }

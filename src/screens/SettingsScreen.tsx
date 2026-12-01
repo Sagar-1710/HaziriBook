@@ -100,6 +100,7 @@ export default function SettingsScreen() {
   /** Plain words instead of raw Google / Drive errors. */
   const cloudMessage = (error: unknown) => {
     const code = error instanceof CloudError ? error.code : 'drive-error';
+    if (code === 'native-unavailable') return t('cloudNativeUnavailable');
     if (code === 'no-internet') return t('cloudNoInternet');
     if (code === 'cancelled') return t('cloudCancelled');
     if (code === 'access-blocked') return t('cloudAccessBlocked');
