@@ -7,8 +7,21 @@ import { PinPad } from '../components/PinPad';
 import { AppButton, AppSwitch, Card, Chip, IconBadge, Screen, SectionTitle, Sheet } from '../components/ui';
 import { useApp } from '../context/AppProvider';
 import { clearAllData } from '../db/seed';
+import { useRefreshOnFocus } from '../hooks/useRefreshOnFocus';
 import { LANGUAGES } from '../i18n/translations';
 import { pickBackupFile, readBackupText, restoreBackup, shareBackupFile, writeBackupFile } from '../services/backup';
+import {
+  applyCloudBackup,
+  backupToCloud,
+  CloudError,
+  cloudEmail,
+  connectCloud,
+  disconnectCloud,
+  fetchCloudBackup,
+  lastBackupAt,
+  rememberCloudBackupTime,
+  syncCloudBackupTime,
+} from '../services/cloudBackup';
 import { cancelDailyReminder, enableDailyReminder } from '../services/reminder';
 import type { RootNavigation } from '../navigation/types';
 import { type } from '../theme/theme';
@@ -29,6 +42,16 @@ export default function SettingsScreen() {
   const [reminderAsk, setReminderAsk] = useState(false);
   const [reminderBusy, setReminderBusy] = useState(false);
   const [reminderNote, setReminderNote] = useState<ReminderNote | null>(null);
+
+  const [cloudUser, setCloudUser] = useState<string | null>(() => cloudEmail());
+  const [cloudLast, setCloudLast] = useState<string | null>(() => lastBackupAt());
+  const [cloudBusy, setCloudBusy] = useState<'signin' | 'signout' | 'backup' | 'restore' | null>(null);
+  const [cloudNote, setCloudNote] = useState<string | null>(null);
+
+  useRefreshOnFocus(() => {
+    setCloudUser(cloudEmail());
+    setCloudLast(lastBackupAt());
+  });
 
   const closePin = () => {
     setPinStep(null);
@@ -71,6 +94,105 @@ export default function SettingsScreen() {
   const openPhoneSettings = () => {
     setReminderNote(null);
     void Linking.openSettings().catch(() => undefined);
+  };
+
+  /** Plain words instead of raw Google / Drive errors. */
+  const cloudMessage = (error: unknown) => {
+    const code = error instanceof CloudError ? error.code : 'drive-error';
+    if (code === 'no-internet') return t('cloudNoInternet');
+    if (code === 'cancelled') return t('cloudCancelled');
+    if (code === 'access-blocked') return t('cloudAccessBlocked');
+    if (code === 'not-configured') return t('cloudNotConfigured');
+    if (code === 'signed-out') return t('cloudSignInAgain');
+    if (code === 'invalid-backup') return t('cloudInvalid');
+    return t('cloudError');
+  };
+
+  const signInGoogle = async () => {
+    setCloudNote(null);
+    setCloudBusy('signin');
+    try {
+      setCloudUser(await connectCloud());
+      const stored = lastBackupAt();
+      setCloudLast(stored ?? (await syncCloudBackupTime()));
+    } catch (error) {
+      if (error instanceof CloudError && error.code === 'cancelled') {
+        setCloudNote(t('cloudCancelled'));
+      } else {
+        Alert.alert(t('settingsCloud'), cloudMessage(error));
+      }
+    } finally {
+      setCloudBusy(null);
+    }
+  };
+
+  const signOutGoogle = () => {
+    setCloudNote(null);
+    void (async () => {
+      setCloudBusy('signout');
+      await disconnectCloud();
+      setCloudUser(null);
+      setCloudLast(null);
+      setCloudBusy(null);
+    })();
+  };
+
+  const backupNow = async () => {
+    setCloudNote(null);
+    setCloudBusy('backup');
+    try {
+      setCloudLast(await backupToCloud());
+      Alert.alert(t('cloudBackupDone'));
+    } catch (error) {
+      if (error instanceof CloudError && error.code === 'signed-out') setCloudUser(null);
+      Alert.alert(t('settingsCloud'), cloudMessage(error));
+    } finally {
+      setCloudBusy(null);
+    }
+  };
+
+  const restoreCloud = async () => {
+    setCloudNote(null);
+    setCloudBusy('restore');
+    let backup: Awaited<ReturnType<typeof fetchCloudBackup>> = null;
+    try {
+      // Download and validate first, so a damaged file never reaches the database.
+      backup = await fetchCloudBackup();
+    } catch (error) {
+      if (error instanceof CloudError && error.code === 'signed-out') setCloudUser(null);
+      Alert.alert(t('settingsCloud'), cloudMessage(error));
+      return;
+    } finally {
+      setCloudBusy(null);
+    }
+
+    if (!backup) {
+      Alert.alert(t('settingsCloud'), t('cloudRestoreEmpty'));
+      return;
+    }
+
+    const text = backup.text;
+    const modifiedAt = backup.modifiedAt;
+    Alert.alert(t('cloudRestoreTitle'), t('cloudRestoreBody'), [
+      { text: t('cancel'), style: 'cancel' },
+      {
+        text: t('cloudRestore'),
+        style: 'destructive',
+        onPress: () => {
+          try {
+            applyCloudBackup(text);
+            if (!lastBackupAt() && modifiedAt) {
+              rememberCloudBackupTime(modifiedAt);
+              setCloudLast(modifiedAt);
+            }
+            reloadSettings();
+            Alert.alert(t('cloudRestoreDone'));
+          } catch {
+            Alert.alert(t('cloudInvalid'));
+          }
+        },
+      },
+    ]);
   };
 
   const backup = async () => {
@@ -209,6 +331,53 @@ export default function SettingsScreen() {
       </Card>
 
       <Card style={{ gap: 12 }}>
+        <GroupHeader icon="☁️" title={t('settingsCloud')} />
+        {cloudUser ? (
+          <>
+            <Text style={{ fontSize: type.small, color: colors.ink }}>
+              {t('cloudSignedInAs', { email: cloudUser })}
+            </Text>
+            <AppButton
+              label={t('cloudBackupNow')}
+              variant="ghost"
+              onPress={() => void backupNow()}
+              loading={cloudBusy === 'backup'}
+            />
+            <Text style={{ fontSize: type.tiny, color: colors.muted, marginTop: -4 }}>
+              {cloudLast
+                ? t('cloudLastBackup', { time: formatBackupTime(cloudLast) })
+                : t('cloudNeverBackedUp')}
+            </Text>
+            <AppButton
+              label={t('cloudRestore')}
+              variant="ghost"
+              onPress={() => void restoreCloud()}
+              loading={cloudBusy === 'restore'}
+            />
+            <AppButton
+              label={t('cloudSignOut')}
+              variant="ghost"
+              onPress={signOutGoogle}
+              loading={cloudBusy === 'signout'}
+            />
+          </>
+        ) : (
+          <>
+            <AppButton
+              label={t('cloudSignIn')}
+              onPress={() => void signInGoogle()}
+              loading={cloudBusy === 'signin'}
+            />
+            {cloudNote ? (
+              <Text style={{ fontSize: type.tiny, color: colors.warn, marginTop: -4 }}>{cloudNote}</Text>
+            ) : null}
+            <Text style={{ fontSize: type.tiny, color: colors.muted, marginTop: -4 }}>{t('settingsCloudHint')}</Text>
+          </>
+        )}
+        <Text style={{ fontSize: type.tiny, color: colors.muted }}>{t('cloudAuto')}</Text>
+      </Card>
+
+      <Card style={{ gap: 12 }}>
         <GroupHeader icon="🗂️" title={t('settingsData')} />
         <AppButton label={t('settingsSites')} variant="ghost" onPress={() => navigation.navigate('Sites')} />
         <Text style={{ fontSize: type.tiny, color: colors.muted, marginTop: -4 }}>{t('settingsSitesHint')}</Text>
@@ -310,6 +479,11 @@ export default function SettingsScreen() {
       </Modal>
     </Screen>
   );
+}
+
+function formatBackupTime(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
 }
 
 function GroupHeader({ icon, title }: { icon: string; title: string }) {

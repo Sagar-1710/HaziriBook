@@ -1,9 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { AppState, useColorScheme } from 'react-native';
 
 import { migrate } from '../db/schema';
 import { formatMoney, parseAmount } from '../domain/money';
 import { MONTHS, WEEKDAYS_SHORT, translate, type Language, type TranslationKey } from '../i18n/translations';
+import { autoBackupIfDue } from '../services/cloudBackup';
 import { getAllSettings, setSetting } from '../services/settings';
 import { darkColors, lightColors, type Colors } from '../theme/theme';
 
@@ -71,6 +72,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setLocked(Boolean(loaded.pin));
     setReady(true);
   }, []);
+
+  // At most one Drive backup a day; it does nothing when signed out or offline.
+  useEffect(() => {
+    if (!ready) return;
+    void autoBackupIfDue();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void autoBackupIfDue();
+    });
+    return () => sub.remove();
+  }, [ready]);
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     if (patch.language !== undefined) setSetting('language', patch.language);

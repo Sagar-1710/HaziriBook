@@ -8,6 +8,8 @@ export function clearAllData(): void {
     run('DELETE FROM payments');
     run('DELETE FROM workers');
     run('DELETE FROM sites');
-    run('DELETE FROM settings');
+    // Keep the linked Google account and last Drive backup timestamp across data resets;
+    // users sign out explicitly via "Sign out".
+    run("DELETE FROM settings WHERE key NOT IN ('google_email', 'cloud_last_backup')");
   });
 }

@@ -51,7 +51,8 @@
         {
           "photosPermission": "HaziriBook uses your photos to add a picture for each worker."
         }
-      ]
+      ],
+      "@react-native-google-signin/google-signin"
     ]
   }
 }

@@ -33,9 +33,10 @@ function snapshot(): BackupFile {
       attendance: all<Attendance>('SELECT * FROM attendance ORDER BY id'),
       advances: all<Advance>('SELECT * FROM advances ORDER BY id'),
       payments: all<Payment>('SELECT * FROM payments ORDER BY id'),
-      // The PIN is a device secret: never include it in a file.
+      // Device-local values (PIN, notification id, Google account, last cloud
+      // upload) belong to this phone, so they never travel in a file.
       settings: all<{ key: string; value: string | null }>(
-        "SELECT key, value FROM settings WHERE key NOT IN ('pin', 'reminder_notification_id') ORDER BY key"
+        "SELECT key, value FROM settings WHERE key NOT IN ('pin', 'reminder_notification_id', 'google_email', 'cloud_last_backup') ORDER BY key"
       ),
     },
   };
@@ -87,11 +88,23 @@ function isBackupFile(value: unknown): value is BackupFile {
     Array.isArray(data.sites) &&
     Array.isArray(data.attendance) &&
     Array.isArray(data.advances) &&
-    Array.isArray(data.payments)
+    Array.isArray(data.payments) &&
+    (data.settings === undefined || Array.isArray(data.settings))
   );
 }
 
 export type RestoreResult = { workers: number; attendance: number; advances: number; payments: number };
+
+/** Throws 'invalid-backup' when the text is not a HaziriBook backup. */
+export function validateBackupText(text: string): void {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error('invalid-backup');
+  }
+  if (!isBackupFile(parsed)) throw new Error('invalid-backup');
+}
 
 /** Replaces the whole database with the backup contents. */
 export function restoreBackup(text: string): RestoreResult {
@@ -106,7 +119,7 @@ export function restoreBackup(text: string): RestoreResult {
   const { data } = parsed;
   // Device-local values are not part of the backup, so keep them across a restore.
   const deviceSettings = all<{ key: string; value: string | null }>(
-    "SELECT key, value FROM settings WHERE key IN ('pin', 'reminder_notification_id')"
+    "SELECT key, value FROM settings WHERE key IN ('pin', 'reminder_notification_id', 'google_email', 'cloud_last_backup')"
   );
 
   transaction(() => {
@@ -152,7 +165,7 @@ export function restoreBackup(text: string): RestoreResult {
         [row.id, row.worker_id, row.amount, row.date, row.period_from, row.period_to, row.note]
       );
     }
-    for (const row of data.settings) {
+    for (const row of data.settings ?? []) {
       run('INSERT INTO settings (key, value) VALUES (?, ?)', [row.key, row.value]);
     }
     for (const row of deviceSettings) {
