@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 
 import { MonthCalendar } from '../components/Calendar';
+import { AppIcon } from '../components/AppIcon';
 import { AppButton, Card, Chip, EmptyState, Progress, Screen } from '../components/ui';
 import { useApp } from '../context/AppProvider';
 import { addDays, monthKeyOf, todayISO } from '../domain/date';
@@ -99,12 +100,14 @@ export default function AttendanceScreen() {
               width: 44,
               height: 44,
               borderRadius: 22,
-              backgroundColor: colors.primarySoft,
+              backgroundColor: colors.cardAlt,
+              borderWidth: 1,
+              borderColor: colors.border,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Text style={{ fontSize: type.h2, fontWeight: '800', color: colors.primary }}>‹</Text>
+            <AppIcon name="chevronLeft" size={20} color={colors.ink} accent={colors.accent} />
           </Pressable>
 
           <Pressable
@@ -118,9 +121,12 @@ export default function AttendanceScreen() {
             <Text style={{ fontSize: type.h3, fontWeight: '800', color: colors.ink, textAlign: 'center' }}>
               {formatDateLong(date, months)}
             </Text>
-            <Text style={{ fontSize: type.tiny, color: colors.primary, fontWeight: '700', marginTop: 2 }}>
-              📅 {t('attendancePickDate')}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3 }}>
+              <AppIcon name="calendar" size={14} color={colors.accentDeep} accent={colors.accent} />
+              <Text style={{ fontSize: type.tiny, color: colors.accentDeep, fontWeight: '700' }}>
+                {t('attendancePickDate')}
+              </Text>
+            </View>
           </Pressable>
 
           <Pressable
@@ -133,13 +139,15 @@ export default function AttendanceScreen() {
               width: 44,
               height: 44,
               borderRadius: 22,
-              backgroundColor: colors.primarySoft,
+              backgroundColor: colors.cardAlt,
+              borderWidth: 1,
+              borderColor: colors.border,
               alignItems: 'center',
               justifyContent: 'center',
               opacity: isToday ? 0.35 : 1,
             }}
           >
-            <Text style={{ fontSize: type.h2, fontWeight: '800', color: colors.primary }}>›</Text>
+            <AppIcon name="chevronRight" size={20} color={colors.ink} accent={colors.accent} />
           </Pressable>
         </View>
 
@@ -160,7 +168,12 @@ export default function AttendanceScreen() {
         </View>
 
         {saved ? (
-          <Text style={{ fontSize: type.small, color: colors.success, fontWeight: '700' }}>✓ {t('attendanceSaved')}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <AppIcon name="check" size={16} color={colors.success} accent={colors.accent} />
+            <Text style={{ fontSize: type.small, color: colors.success, fontWeight: '700' }}>
+              {t('attendanceSaved')}
+            </Text>
+          </View>
         ) : null}
       </Card>
 
@@ -186,12 +199,14 @@ export default function AttendanceScreen() {
                   width: 44,
                   height: 44,
                   borderRadius: 22,
-                  backgroundColor: colors.primarySoft,
+                  backgroundColor: colors.accentSoft,
+                  borderWidth: 1,
+                  borderColor: colors.accent,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Text style={{ fontSize: type.body, fontWeight: '800', color: colors.primary }}>
+                <Text style={{ fontSize: type.body, fontWeight: '800', color: colors.accentDeep }}>
                   {worker.name.slice(0, 1).toUpperCase()}
                 </Text>
               </View>
@@ -251,7 +266,7 @@ export default function AttendanceScreen() {
       })}
 
       <Modal visible={calendarOpen} transparent animationType="fade" onRequestClose={() => setCalendarOpen(false)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(4, 12, 24, 0.55)', justifyContent: 'center', padding: 16 }}>
+        <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 16 }}>
           <View style={{ backgroundColor: colors.card, borderRadius: radius.card, padding: 16, gap: 12 }}>
             <MonthCalendar
               monthKey={calendarMonth}
@@ -282,9 +297,10 @@ function StatusButton({
   tone: 'success' | 'warn' | 'danger';
   onPress: () => void;
 }) {
-  const { colors } = useApp();
+  const { colors, isDark } = useApp();
   const color = tone === 'success' ? colors.success : tone === 'warn' ? colors.warn : colors.danger;
   const soft = tone === 'success' ? colors.successSoft : tone === 'warn' ? colors.warnSoft : colors.dangerSoft;
+  const activeText = isDark ? '#111215' : '#FFFFFF';
 
   return (
     <Pressable
@@ -303,7 +319,7 @@ function StatusButton({
         opacity: pressed ? 0.8 : 1,
       })}
     >
-      <Text style={{ fontSize: type.small, fontWeight: '800', color: active ? '#FFFFFF' : color }}>{label}</Text>
+      <Text style={{ fontSize: type.small, fontWeight: '800', color: active ? activeText : color }}>{label}</Text>
     </Pressable>
   );
 }

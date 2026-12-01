@@ -163,7 +163,7 @@ export default function PaymentsScreen() {
             paid: money(breakdown.payments),
           })}
         </Text>
-        <Text style={{ fontSize: type.small, color: colors.primary, fontWeight: '700' }}>
+        <Text style={{ fontSize: type.small, color: colors.accentDeep, fontWeight: '700' }}>
           {t('paymentsSuggested')}: {money(suggested)}
         </Text>
         <Text style={{ fontSize: type.small, color: colors.muted }}>

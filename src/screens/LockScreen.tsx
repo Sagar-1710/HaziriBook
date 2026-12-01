@@ -5,11 +5,11 @@ import { PinPad } from '../components/PinPad';
 import { useApp } from '../context/AppProvider';
 
 export default function LockScreen() {
-  const { t, tryUnlock } = useApp();
+  const { t, colors, tryUnlock } = useApp();
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       <PinPad
         title={t('lockTitle')}
         subtitle={t('lockSubtitle')}

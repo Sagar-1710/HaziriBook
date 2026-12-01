@@ -2,15 +2,16 @@ import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { Card, EmptyState, IconBadge, Progress, SectionTitle, Screen, StatTile } from '../components/ui';
+import { AppIcon, type IconName } from '../components/AppIcon';
+import { Card, EmptyState, IconBadge, Progress, Screen, SectionTitle, StatTile } from '../components/ui';
 import { useApp } from '../context/AppProvider';
-import { countByStatus, getMarkedCount } from '../services/attendance';
-import { totalPendingWages } from '../domain/summary';
 import { todayISO, weekdayIndexMondayFirst } from '../domain/date';
 import { formatDateLong } from '../domain/format';
-import { listWorkers } from '../services/workers';
-import type { AppNavigation } from '../navigation/types';
+import { totalPendingWages } from '../domain/summary';
 import { useRefreshOnFocus } from '../hooks/useRefreshOnFocus';
+import type { AppNavigation } from '../navigation/types';
+import { countByStatus, getMarkedCount } from '../services/attendance';
+import { listWorkers } from '../services/workers';
 import { radius, type } from '../theme/theme';
 
 export default function HomeScreen() {
@@ -38,12 +39,10 @@ export default function HomeScreen() {
     return (
       <Screen>
         <Hero>
-          <Text style={{ fontSize: type.h2, fontWeight: '800', color: '#FFFFFF' }}>
-            {t('homeGreeting')} 🙏
-          </Text>
-          <Text style={{ fontSize: type.small, color: 'rgba(255,255,255,0.8)' }}>{dateLabel}</Text>
+          <HeroHeader greeting={t('homeGreeting')} dateLabel={dateLabel} />
         </Hero>
         <EmptyState
+          icon="hardhat"
           title={t('homeNoWorkersTitle')}
           body={t('homeNoWorkersBody')}
           actionLabel={t('homeAddWorker')}
@@ -56,28 +55,33 @@ export default function HomeScreen() {
   return (
     <Screen>
       <Hero>
-        <View>
-          <Text style={{ fontSize: type.h2, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.2 }}>
-            {t('homeGreeting')} 🙏
-          </Text>
-          <Text style={{ fontSize: type.small, color: 'rgba(255,255,255,0.78)', marginTop: 2 }}>{dateLabel}</Text>
-        </View>
+        <HeroHeader greeting={t('homeGreeting')} dateLabel={dateLabel} />
 
-        <View style={{ gap: 2 }}>
-          <Text style={{ fontSize: type.small, color: 'rgba(255,255,255,0.82)', fontWeight: '600' }}>
+        <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.1)' }} />
+
+        <View style={{ gap: 4 }}>
+          <Text style={{ fontSize: type.small, color: colors.heroMuted, fontWeight: '600' }}>
             {t('homePendingWages')}
           </Text>
-          <Text style={{ fontSize: 38, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.8 }}>
+          <Text
+            style={{
+              fontSize: 38,
+              fontWeight: '800',
+              color: colors.heroInk,
+              letterSpacing: -0.8,
+              fontVariant: ['tabular-nums'],
+            }}
+          >
             {money(pending)}
           </Text>
-          <Text style={{ fontSize: type.tiny, color: 'rgba(255,255,255,0.78)', fontWeight: '600' }}>
+          <Text style={{ fontSize: type.tiny, color: colors.heroMuted, fontWeight: '600' }}>
             {t('homeActiveWorkers')} · {activeWorkers}
           </Text>
         </View>
 
         <View style={{ gap: 6 }}>
           <Progress value={marked / activeWorkers} tone="onPrimary" />
-          <Text style={{ fontSize: type.tiny, color: 'rgba(255,255,255,0.82)', fontWeight: '600' }}>
+          <Text style={{ fontSize: type.tiny, color: colors.heroMuted, fontWeight: '600' }}>
             {t('homeTodayProgress', { done: marked, total: activeWorkers })}
           </Text>
         </View>
@@ -89,28 +93,31 @@ export default function HomeScreen() {
           style={({ pressed }) => ({
             minHeight: 52,
             borderRadius: radius.button,
-            backgroundColor: '#FFFFFF',
+            backgroundColor: colors.accent,
+            flexDirection: 'row',
+            gap: 10,
             alignItems: 'center',
             justifyContent: 'center',
             opacity: pressed ? 0.88 : 1,
           })}
         >
-          <Text style={{ fontSize: type.body, fontWeight: '800', color: colors.primary }}>
-            ✅  {t('homeMarkAttendance')}
+          <AppIcon name="attendance" size={20} color={colors.accentInk} accent={colors.accent} />
+          <Text style={{ fontSize: type.body, fontWeight: '800', color: colors.accentInk }}>
+            {t('homeMarkAttendance')}
           </Text>
         </Pressable>
       </Hero>
 
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <IconBadge icon="📋" size={30} />
+          <IconBadge icon="attendance" size={32} tone="accent" />
           <SectionTitle>{t('homeToday')}</SectionTitle>
         </View>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           <StatTile label={t('homePresent')} value={String(counts.present)} tone="success" />
           <StatTile label={t('homeHalfDay')} value={String(counts.half_day)} tone="warn" />
           <StatTile label={t('homeAbsent')} value={String(counts.absent)} tone="danger" />
-          <StatTile label={t('homeUnmarked')} value={String(unmarked)} tone="primary" />
+          <StatTile label={t('homeUnmarked')} value={String(unmarked)} tone="accent" />
         </View>
       </Card>
 
@@ -118,65 +125,80 @@ export default function HomeScreen() {
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
         <QuickAction
           label={t('homeAdvances')}
-          icon="💸"
+          icon="advance"
           onPress={() => navigation.navigate('Advances', {})}
         />
-        <QuickAction label={t('homePayments')} icon="💰" onPress={() => navigation.navigate('Payments', {})} />
-        <QuickAction label={t('tabWorkers')} icon="👷" onPress={() => navigation.navigate('Workers')} />
-        <QuickAction label={t('homeSites')} icon="📍" onPress={() => navigation.navigate('Sites')} />
+        <QuickAction
+          label={t('homePayments')}
+          icon="payment"
+          onPress={() => navigation.navigate('Payments', {})}
+        />
+        <QuickAction
+          label={t('tabWorkers')}
+          icon="workers"
+          onPress={() => navigation.navigate('Workers')}
+        />
+        <QuickAction
+          label={t('homeSites')}
+          icon="site"
+          onPress={() => navigation.navigate('Sites')}
+        />
       </View>
     </Screen>
   );
 }
 
-/** Deep-blue summary panel, used so the dashboard opens with one clear anchor. */
+function HeroHeader({ greeting, dateLabel }: { greeting: string; dateLabel: string }) {
+  const { colors } = useApp();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: type.h2, fontWeight: '800', color: colors.heroInk, letterSpacing: -0.2 }}>
+          {greeting}
+        </Text>
+        <Text style={{ fontSize: type.small, color: colors.heroMuted, marginTop: 2 }}>{dateLabel}</Text>
+      </View>
+      <View
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: 14,
+          backgroundColor: colors.accent,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <AppIcon name="hardhat" size={26} color={colors.accentInk} accent={colors.accent} />
+      </View>
+    </View>
+  );
+}
+
+/** Charcoal site-ledger summary card topped with a #FAC004 safety-amber bar. */
 function Hero({ children }: { children: React.ReactNode }) {
   const { colors } = useApp();
   return (
     <View
       style={{
-        backgroundColor: colors.primary,
+        backgroundColor: colors.heroBg,
         borderRadius: radius.card,
-        padding: 18,
-        gap: 16,
+        borderWidth: 1,
+        borderColor: colors.heroBorder,
         overflow: 'hidden',
         shadowColor: colors.shadow,
-        shadowOpacity: 0.18,
-        shadowRadius: 14,
-        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.2,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 6 },
         elevation: 4,
       }}
     >
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          width: 200,
-          height: 200,
-          borderRadius: 100,
-          backgroundColor: 'rgba(255,255,255,0.08)',
-          top: -90,
-          right: -50,
-        }}
-      />
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          width: 130,
-          height: 130,
-          borderRadius: 65,
-          backgroundColor: 'rgba(255,255,255,0.06)',
-          bottom: -60,
-          left: -40,
-        }}
-      />
-      {children}
+      <View style={{ height: 4, backgroundColor: colors.accent }} />
+      <View style={{ padding: 18, gap: 15 }}>{children}</View>
     </View>
   );
 }
 
-function QuickAction({ label, icon, onPress }: { label: string; icon: string; onPress: () => void }) {
+function QuickAction({ label, icon, onPress }: { label: string; icon: IconName; onPress: () => void }) {
   const { colors } = useApp();
   return (
     <Pressable
@@ -186,18 +208,21 @@ function QuickAction({ label, icon, onPress }: { label: string; icon: string; on
       style={({ pressed }) => ({
         flexGrow: 1,
         flexBasis: '46%',
-        minHeight: 86,
+        minHeight: 88,
         borderRadius: radius.card,
         backgroundColor: colors.card,
         borderWidth: 1,
         borderColor: colors.border,
         padding: 14,
-        gap: 6,
-        justifyContent: 'center',
+        gap: 10,
+        justifyContent: 'space-between',
         opacity: pressed ? 0.85 : 1,
       })}
     >
-      <IconBadge icon={icon} size={34} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <IconBadge icon={icon} size={36} tone="accent" />
+        <AppIcon name="chevronRight" size={16} color={colors.muted} accent={colors.accent} />
+      </View>
       <Text style={{ fontSize: type.small, fontWeight: '700', color: colors.ink }}>{label}</Text>
     </Pressable>
   );

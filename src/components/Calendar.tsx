@@ -1,11 +1,12 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { useApp } from '../context/AppProvider';
 import { addMonths, daysInMonth, monthKeyOf, parseISO, todayISO, weekdayIndexMondayFirst } from '../domain/date';
 import { formatMonth } from '../domain/format';
 import type { AttendanceStatus } from '../types';
 import { radius, type } from '../theme/theme';
+import { AppIcon } from './AppIcon';
 
 type Props = {
   monthKey: string;
@@ -54,7 +55,7 @@ export function MonthCalendar({ monthKey, onChangeMonth, marks = {}, selected, o
           onPress={() => onChangeMonth(addMonths(monthKey, -1))}
           style={{ paddingHorizontal: 16, paddingVertical: 8, minHeight: 44, justifyContent: 'center' }}
         >
-          <Text style={{ fontSize: type.h3, fontWeight: '700', color: colors.primary }}>‹</Text>
+          <AppIcon name="chevronLeft" size={20} color={colors.ink} accent={colors.accent} />
         </Pressable>
         <Text style={{ fontSize: type.body, fontWeight: '700', color: colors.ink }}>
           {formatMonth(monthKey, months)}
@@ -73,7 +74,7 @@ export function MonthCalendar({ monthKey, onChangeMonth, marks = {}, selected, o
             opacity: canGoNextMonth ? 1 : 0.3,
           }}
         >
-          <Text style={{ fontSize: type.h3, fontWeight: '700', color: colors.primary }}>›</Text>
+          <AppIcon name="chevronRight" size={20} color={colors.ink} accent={colors.accent} />
         </Pressable>
       </View>
 
@@ -108,8 +109,8 @@ export function MonthCalendar({ monthKey, onChangeMonth, marks = {}, selected, o
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: statusColor(status),
-                  borderWidth: isSelected ? 2 : iso === today ? 1 : 0,
-                  borderColor: isSelected ? colors.primary : colors.border,
+                  borderWidth: isSelected ? 2 : iso === today ? 1.5 : 0,
+                  borderColor: isSelected ? colors.accentDeep : colors.accent,
                   opacity: isFuture ? 0.3 : 1,
                 }}
               >

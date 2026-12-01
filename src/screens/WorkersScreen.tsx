@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
 
+import { AppIcon } from '../components/AppIcon';
 import { AppButton, Card, EmptyState, Screen } from '../components/ui';
 import { useApp } from '../context/AppProvider';
 import { useRefreshOnFocus } from '../hooks/useRefreshOnFocus';
@@ -30,9 +31,10 @@ export default function WorkersScreen() {
           borderColor: colors.border,
           paddingHorizontal: 16,
           minHeight: 54,
+          gap: 10,
         }}
       >
-        <Text style={{ fontSize: type.small, color: colors.muted, marginRight: 8 }}>🔍</Text>
+        <AppIcon name="search" size={18} color={colors.muted} accent={colors.accent} />
         <TextInput
           value={query}
           onChangeText={setQuery}
@@ -43,10 +45,10 @@ export default function WorkersScreen() {
         />
       </View>
 
-      <AppButton label={t('workersAdd')} onPress={() => navigation.navigate('WorkerForm', {})} />
+      <AppButton label={t('workersAdd')} variant="accent" onPress={() => navigation.navigate('WorkerForm', {})} />
 
       {workers.length === 0 ? (
-        <EmptyState title={t('workersEmptyTitle')} body={t('workersEmptyBody')} />
+        <EmptyState icon="workers" title={t('workersEmptyTitle')} body={t('workersEmptyBody')} />
       ) : null}
 
       {workers.map((worker) => (
@@ -64,14 +66,14 @@ export default function WorkersScreen() {
                   width: 52,
                   height: 52,
                   borderRadius: 26,
-                  backgroundColor: colors.primarySoft,
+                  backgroundColor: colors.accentSoft,
                   borderWidth: 1,
-                  borderColor: colors.border,
+                  borderColor: colors.accent,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Text style={{ fontSize: type.h3, fontWeight: '800', color: colors.primary }}>
+                <Text style={{ fontSize: type.h3, fontWeight: '800', color: colors.accentDeep }}>
                   {worker.name.slice(0, 1).toUpperCase()}
                 </Text>
               </View>
@@ -84,6 +86,7 @@ export default function WorkersScreen() {
                 {worker.phone ? `  ·  ${worker.phone}` : ''}
               </Text>
             </View>
+            <AppIcon name="chevronRight" size={18} color={colors.muted} accent={colors.accent} />
           </Card>
         </Pressable>
       ))}

@@ -3,6 +3,8 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useApp } from '../context/AppProvider';
 import { radius, type } from '../theme/theme';
+import { AppIcon } from './AppIcon';
+import { IconBadge } from './ui';
 
 type Props = {
   title: string;
@@ -30,7 +32,8 @@ export function PinPad({ title, subtitle, error, onSubmit }: Props) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center', padding: 24, gap: 20 }}>
-      <View style={{ alignItems: 'center', gap: 6 }}>
+      <View style={{ alignItems: 'center', gap: 10 }}>
+        <IconBadge icon="hardhat" size={56} tone="accent" />
         <Text style={{ fontSize: type.h2, fontWeight: '800', color: colors.ink, textAlign: 'center' }}>{title}</Text>
         {subtitle ? (
           <Text style={{ fontSize: type.body, color: colors.muted, textAlign: 'center' }}>{subtitle}</Text>
@@ -45,9 +48,9 @@ export function PinPad({ title, subtitle, error, onSubmit }: Props) {
               width: 18,
               height: 18,
               borderRadius: 9,
-              backgroundColor: index < value.length ? colors.primary : colors.cardAlt,
+              backgroundColor: index < value.length ? colors.accent : colors.cardAlt,
               borderWidth: 1,
-              borderColor: colors.border,
+              borderColor: index < value.length ? colors.accentDeep : colors.border,
             }}
           />
         ))}
@@ -74,14 +77,24 @@ export function PinPad({ title, subtitle, error, onSubmit }: Props) {
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }} />
           <KeyButton label="0" onPress={() => press('0')} />
-          <KeyButton label="⌫" onPress={backspace} muted />
+          <KeyButton label="Backspace" icon onPress={backspace} muted />
         </View>
       </View>
     </View>
   );
 }
 
-function KeyButton({ label, onPress, muted = false }: { label: string; onPress: () => void; muted?: boolean }) {
+function KeyButton({
+  label,
+  onPress,
+  muted = false,
+  icon = false,
+}: {
+  label: string;
+  onPress: () => void;
+  muted?: boolean;
+  icon?: boolean;
+}) {
   const { colors } = useApp();
   return (
     <Pressable
@@ -100,7 +113,11 @@ function KeyButton({ label, onPress, muted = false }: { label: string; onPress: 
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Text style={{ fontSize: type.h2, fontWeight: '700', color: colors.ink }}>{label}</Text>
+      {icon ? (
+        <AppIcon name="backspace" size={24} color={colors.ink} accent={colors.accent} />
+      ) : (
+        <Text style={{ fontSize: type.h2, fontWeight: '700', color: colors.ink }}>{label}</Text>
+      )}
     </Pressable>
   );
 }

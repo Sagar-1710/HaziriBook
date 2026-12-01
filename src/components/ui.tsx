@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -16,6 +16,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApp } from '../context/AppProvider';
 import { radius, type } from '../theme/theme';
+import { AppIcon, type IconName } from './AppIcon';
+
+// ---------------------------------------------------------------- tab inset context
+
+const TabBarInsetContext = createContext(false);
+
+export function TabBarInsetProvider({ children }: { children: React.ReactNode }) {
+  return <TabBarInsetContext.Provider value={true}>{children}</TabBarInsetContext.Provider>;
+}
 
 // ---------------------------------------------------------------- screen
 
@@ -29,7 +38,10 @@ export function Screen({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useApp();
-  const content = <View style={[{ paddingHorizontal: 16, paddingTop: 10, gap: 14 }, style]}>{children}</View>;
+  const insets = useSafeAreaInsets();
+  const hasFloatingTabBar = useContext(TabBarInsetContext);
+  const bottomPad = (hasFloatingTabBar ? 112 : 32) + insets.bottom;
+  const content = <View style={[{ paddingHorizontal: 16, paddingTop: 12, gap: 14 }, style]}>{children}</View>;
 
   if (!scroll) {
     return <View style={{ flex: 1, backgroundColor: colors.bg }}>{content}</View>;
@@ -37,7 +49,7 @@ export function Screen({
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{ paddingBottom: 36 }}
+      contentContainerStyle={{ paddingBottom: bottomPad }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
@@ -61,9 +73,9 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
           padding: 16,
           gap: 10,
           shadowColor: colors.shadow,
-          shadowOpacity: isDark ? 0.4 : 0.07,
-          shadowRadius: 10,
-          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: isDark ? 0.35 : 0.05,
+          shadowRadius: 8,
+          shadowOffset: { width: 0, height: 3 },
           elevation: 2,
         },
         style,
@@ -83,18 +95,18 @@ export function SectionTitle({ children, style }: { children: React.ReactNode; s
   );
 }
 
-/** Small rounded icon square used next to section titles and in the sheet. */
+/** Small rounded vector icon tile used next to section titles and in sheets. */
 export function IconBadge({
   icon,
   size = 36,
   tone = 'primary',
 }: {
-  icon: string;
+  icon: IconName;
   size?: number;
   tone?: 'primary' | 'success' | 'warn' | 'danger' | 'accent';
 }) {
   const { colors } = useApp();
-  const soft =
+  const bg =
     tone === 'success'
       ? colors.successSoft
       : tone === 'warn'
@@ -103,25 +115,37 @@ export function IconBadge({
           ? colors.dangerSoft
           : tone === 'accent'
             ? colors.accentSoft
-            : colors.primarySoft;
+            : colors.cardAlt;
+  const fg =
+    tone === 'success'
+      ? colors.success
+      : tone === 'warn'
+        ? colors.warn
+        : tone === 'danger'
+          ? colors.danger
+          : tone === 'accent'
+            ? colors.accentDeep
+            : colors.ink;
 
   return (
     <View
       style={{
         width: size,
         height: size,
-        borderRadius: size / 3,
-        backgroundColor: soft,
+        borderRadius: Math.round(size / 3),
+        backgroundColor: bg,
+        borderWidth: 1,
+        borderColor: colors.border,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text style={{ fontSize: size * 0.48 }}>{icon}</Text>
+      <AppIcon name={icon} size={Math.round(size * 0.54)} color={fg} accent={colors.accent} />
     </View>
   );
 }
 
-/** Thin progress bar; `onPrimary` is for use on the coloured hero card. */
+/** Thin progress bar; `onPrimary` is for use on the dark charcoal hero card. */
 export function Progress({ value, tone = 'primary' }: { value: number; tone?: 'primary' | 'onPrimary' }) {
   const { colors } = useApp();
   const ratio = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
@@ -130,7 +154,7 @@ export function Progress({ value, tone = 'primary' }: { value: number; tone?: 'p
       style={{
         height: 8,
         borderRadius: radius.pill,
-        backgroundColor: tone === 'onPrimary' ? 'rgba(255,255,255,0.25)' : colors.cardAlt,
+        backgroundColor: tone === 'onPrimary' ? 'rgba(255,255,255,0.16)' : colors.cardAlt,
         overflow: 'hidden',
       }}
     >
@@ -139,7 +163,7 @@ export function Progress({ value, tone = 'primary' }: { value: number; tone?: 'p
           width: `${Math.round(ratio * 100)}%`,
           height: '100%',
           borderRadius: radius.pill,
-          backgroundColor: tone === 'onPrimary' ? '#FFFFFF' : colors.primary,
+          backgroundColor: colors.accent,
         }}
       />
     </View>
@@ -148,7 +172,7 @@ export function Progress({ value, tone = 'primary' }: { value: number; tone?: 'p
 
 // ---------------------------------------------------------------- button
 
-export type ButtonVariant = 'primary' | 'success' | 'ghost' | 'soft' | 'danger';
+export type ButtonVariant = 'primary' | 'accent' | 'success' | 'ghost' | 'soft' | 'danger';
 
 export function AppButton({
   label,
@@ -167,27 +191,38 @@ export function AppButton({
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
 }) {
-  const { colors } = useApp();
+  const { colors, isDark } = useApp();
 
   const background =
     variant === 'primary'
       ? colors.primary
-      : variant === 'success'
-        ? colors.success
-        : variant === 'soft'
-          ? colors.primarySoft
-          : variant === 'danger'
-            ? colors.dangerSoft
-            : colors.card;
+      : variant === 'accent'
+        ? colors.accent
+        : variant === 'success'
+          ? colors.success
+          : variant === 'soft'
+            ? colors.accentSoft
+            : variant === 'danger'
+              ? colors.dangerSoft
+              : colors.card;
 
   const textColor =
-    variant === 'primary' || variant === 'success'
-      ? '#FFFFFF'
-      : variant === 'danger'
-        ? colors.danger
-        : variant === 'soft'
-          ? colors.primary
-          : colors.ink;
+    variant === 'primary'
+      ? colors.onPrimary
+      : variant === 'accent'
+        ? colors.accentInk
+        : variant === 'success'
+          ? isDark
+            ? '#111215'
+            : '#FFFFFF'
+          : variant === 'danger'
+            ? colors.danger
+            : variant === 'soft'
+              ? colors.accentDeep
+              : colors.ink;
+
+  const borderColor =
+    variant === 'soft' ? colors.accent : variant === 'ghost' ? colors.border : 'transparent';
 
   return (
     <Pressable
@@ -197,14 +232,14 @@ export function AppButton({
       disabled={disabled || loading}
       style={({ pressed }) => [
         {
-          minHeight: 56,
+          minHeight: 54,
           borderRadius: radius.button,
           paddingHorizontal: 18,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: background,
-          borderWidth: variant === 'ghost' ? 1 : 0,
-          borderColor: colors.border,
+          borderWidth: variant === 'ghost' || variant === 'soft' ? 1 : 0,
+          borderColor,
           opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
           transform: [{ scale: pressed ? 0.99 : 1 }],
         },
@@ -230,8 +265,8 @@ export function AppSwitch({ value, onValueChange }: { value: boolean; onValueCha
     <Switch
       value={value}
       onValueChange={onValueChange}
-      trackColor={{ false: colors.cardAlt, true: colors.primary }}
-      thumbColor="#FFFFFF"
+      trackColor={{ false: colors.cardAlt, true: colors.accent }}
+      thumbColor={value ? colors.accentInk : '#FFFFFF'}
       ios_backgroundColor={colors.cardAlt}
     />
   );
@@ -251,6 +286,7 @@ export function Chip({
   tone?: 'primary' | 'success' | 'danger' | 'warn' | 'accent';
 }) {
   const { colors } = useApp();
+  const isPrimary = tone === 'primary';
   const activeColor =
     tone === 'success'
       ? colors.success
@@ -259,7 +295,7 @@ export function Chip({
         : tone === 'warn'
           ? colors.warn
           : tone === 'accent'
-            ? colors.accent
+            ? colors.accentDeep
             : colors.primary;
   const activeSoft =
     tone === 'success'
@@ -270,7 +306,9 @@ export function Chip({
           ? colors.warnSoft
           : tone === 'accent'
             ? colors.accentSoft
-            : colors.primarySoft;
+            : colors.primary;
+
+  const activeText = isPrimary ? colors.onPrimary : activeColor;
 
   return (
     <Pressable
@@ -279,7 +317,7 @@ export function Chip({
       onPress={onPress}
       style={({ pressed }) => ({
         paddingHorizontal: 14,
-        minHeight: 42,
+        minHeight: 40,
         justifyContent: 'center',
         borderRadius: radius.pill,
         borderWidth: 1,
@@ -288,7 +326,9 @@ export function Chip({
         opacity: pressed ? 0.85 : 1,
       })}
     >
-      <Text style={{ fontSize: type.small, fontWeight: '700', color: active ? activeColor : colors.muted }}>{label}</Text>
+      <Text style={{ fontSize: type.small, fontWeight: '700', color: active ? activeText : colors.muted }}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -327,10 +367,10 @@ export function Field({
           borderWidth: 1,
           borderColor: colors.border,
           paddingHorizontal: 14,
-          minHeight: 56,
+          minHeight: 54,
         }}
       >
-        {prefix ? <Text style={{ fontSize: type.h3, color: colors.ink, marginRight: 6 }}>{prefix}</Text> : null}
+        {prefix ? <Text style={{ fontSize: type.h3, color: colors.ink, fontWeight: '700', marginRight: 6 }}>{prefix}</Text> : null}
         <TextInput
           value={value}
           onChangeText={onChangeText}
@@ -360,20 +400,27 @@ export function EmptyState({
   body,
   actionLabel,
   onAction,
+  icon = 'empty',
 }: {
   title: string;
   body: string;
   actionLabel?: string;
   onAction?: () => void;
+  icon?: IconName;
 }) {
   const { colors } = useApp();
   return (
     <Card style={{ alignItems: 'center', paddingVertical: 28, gap: 10 }}>
-      <IconBadge icon="📭" size={58} />
+      <IconBadge icon={icon} size={56} tone="accent" />
       <Text style={{ fontSize: type.h3, fontWeight: '700', color: colors.ink, textAlign: 'center' }}>{title}</Text>
       <Text style={{ fontSize: type.small, color: colors.muted, textAlign: 'center' }}>{body}</Text>
       {actionLabel && onAction ? (
-        <AppButton label={actionLabel} onPress={onAction} style={{ marginTop: 8, alignSelf: 'stretch' }} />
+        <AppButton
+          label={actionLabel}
+          variant="accent"
+          onPress={onAction}
+          style={{ marginTop: 8, alignSelf: 'stretch' }}
+        />
       ) : null}
     </Card>
   );
@@ -399,9 +446,9 @@ export function StatTile({
         : tone === 'warn'
           ? colors.warn
           : tone === 'primary'
-            ? colors.primary
+            ? colors.ink
             : tone === 'accent'
-              ? colors.accent
+              ? colors.accentDeep
               : colors.ink;
 
   return (
@@ -412,10 +459,22 @@ export function StatTile({
         padding: 12,
         borderRadius: radius.button,
         backgroundColor: colors.cardAlt,
+        borderWidth: 1,
+        borderColor: colors.border,
         gap: 2,
       }}
     >
-      <Text style={{ fontSize: type.h2, fontWeight: '800', color, letterSpacing: -0.3 }}>{value}</Text>
+      <Text
+        style={{
+          fontSize: type.h2,
+          fontWeight: '800',
+          color,
+          letterSpacing: -0.3,
+          fontVariant: ['tabular-nums'],
+        }}
+      >
+        {value}
+      </Text>
       <Text style={{ fontSize: type.tiny, color: colors.muted, fontWeight: '600' }}>{label}</Text>
     </View>
   );
@@ -430,7 +489,8 @@ export function KeyValue({ label, value, strong = false }: { label: string; valu
         style={{
           fontSize: type.body,
           fontWeight: strong ? '800' : '600',
-          color: strong ? colors.primary : colors.ink,
+          color: strong ? colors.accentDeep : colors.ink,
+          fontVariant: ['tabular-nums'],
         }}
       >
         {value}

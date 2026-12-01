@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, Text, View } from 'react-native';
 
+import { AppIcon } from '../components/AppIcon';
 import { AppButton, Card, Field, Screen } from '../components/ui';
 import { useApp } from '../context/AppProvider';
 import { useRefreshOnFocus } from '../hooks/useRefreshOnFocus';
@@ -99,12 +100,14 @@ export default function WorkerFormScreen() {
               width: 96,
               height: 96,
               borderRadius: 48,
-              backgroundColor: colors.primarySoft,
+              backgroundColor: colors.accentSoft,
+              borderWidth: 1,
+              borderColor: colors.accent,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Text style={{ fontSize: 40 }}>👷</Text>
+            <AppIcon name="hardhat" size={44} color={colors.ink} accent={colors.accent} />
           </View>
         )}
         <AppButton label={t('workerPhoto')} variant="ghost" onPress={pickPhoto} style={{ alignSelf: 'stretch' }} />

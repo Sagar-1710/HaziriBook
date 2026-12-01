@@ -1,9 +1,11 @@
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { type BottomTabBarProps, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppIcon, type IconName } from '../components/AppIcon';
+import { TabBarInsetProvider } from '../components/ui';
 import { useApp } from '../context/AppProvider';
 import AdvancesScreen from '../screens/AdvancesScreen';
 import AttendanceScreen from '../screens/AttendanceScreen';
@@ -15,84 +17,179 @@ import SitesScreen from '../screens/SitesScreen';
 import WorkerDetailScreen from '../screens/WorkerDetailScreen';
 import WorkerFormScreen from '../screens/WorkerFormScreen';
 import WorkersScreen from '../screens/WorkersScreen';
+import { radius } from '../theme/theme';
 import type { RootStackParamList, TabParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
 
-const TAB_ICONS: Record<keyof TabParamList, string> = {
-  Home: '🏠',
-  Attendance: '✅',
-  Workers: '👷',
-  Reports: '📄',
-  Settings: '⚙️',
+const TAB_ICONS: Record<keyof TabParamList, IconName> = {
+  Home: 'home',
+  Attendance: 'attendance',
+  Workers: 'workers',
+  Reports: 'reports',
+  Settings: 'settings',
 };
 
-function Tabs() {
-  const { t, colors } = useApp();
+/**
+ * Floating stadium-pill bottom bar (rectangular with half-circle ends)
+ * styled in Site Amber & Charcoal.
+ */
+function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+  const { colors, isDark } = useApp();
   const insets = useSafeAreaInsets();
 
   return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerStyle: { backgroundColor: colors.bg },
-        headerTintColor: colors.ink,
-        headerTitleStyle: { fontWeight: '800', fontSize: 20 },
-        headerShadowVisible: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: {
-          backgroundColor: colors.card,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          height: 62 + insets.bottom,
-          paddingTop: 9,
-          paddingBottom: insets.bottom + 6,
-          shadowColor: colors.shadow,
-          shadowOpacity: 0.1,
-          shadowRadius: 12,
-          shadowOffset: { width: 0, height: -4 },
-          elevation: 10,
-        },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
-        tabBarIcon: ({ focused }) => (
-          <View
-            style={{
-              width: 46,
-              height: 28,
-              borderRadius: 999,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: focused ? colors.primarySoft : 'transparent',
-            }}
-          >
-            <Text style={{ fontSize: 17, opacity: focused ? 1 : 0.55 }}>{TAB_ICONS[route.name]}</Text>
-          </View>
-        ),
-      })}
+    <View
+      pointerEvents="box-none"
+      style={{
+        position: 'absolute',
+        left: 14,
+        right: 14,
+        bottom: Math.max(insets.bottom, 10) + 6,
+      }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: t('appName'), tabBarLabel: t('tabHome') }} />
-      <Tab.Screen
-        name="Attendance"
-        component={AttendanceScreen}
-        options={{ title: t('attendanceTitle'), tabBarLabel: t('tabAttendance') }}
-      />
-      <Tab.Screen
-        name="Workers"
-        component={WorkersScreen}
-        options={{ title: t('workersTitle'), tabBarLabel: t('tabWorkers') }}
-      />
-      <Tab.Screen
-        name="Reports"
-        component={ReportsScreen}
-        options={{ title: t('reportsTitle'), tabBarLabel: t('tabReports') }}
-      />
-      <Tab.Screen
-        name="Settings"
-        component={SettingsScreen}
-        options={{ title: t('settingsTitle'), tabBarLabel: t('tabSettings') }}
-      />
-    </Tab.Navigator>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          height: 68,
+          paddingHorizontal: 7,
+          borderRadius: radius.pill,
+          backgroundColor: colors.card,
+          borderWidth: 1,
+          borderColor: colors.border,
+          shadowColor: colors.shadow,
+          shadowOpacity: isDark ? 0.5 : 0.14,
+          shadowRadius: 16,
+          shadowOffset: { width: 0, height: 6 },
+          elevation: 12,
+        }}
+      >
+        {state.routes.map((route, index) => {
+          const { options } = descriptors[route.key];
+          const focused = state.index === index;
+          const label =
+            typeof options.tabBarLabel === 'string'
+              ? options.tabBarLabel
+              : options.title ?? route.name;
+          const iconName = TAB_ICONS[route.name as keyof TabParamList];
+
+          const onPress = () => {
+            const event = navigation.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (!focused && !event.defaultPrevented) {
+              navigation.navigate(route.name, route.params);
+            }
+          };
+
+          const onLongPress = () => {
+            navigation.emit({
+              type: 'tabLongPress',
+              target: route.key,
+            });
+          };
+
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityState={focused ? { selected: true } : {}}
+              accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
+              onPress={onPress}
+              onLongPress={onLongPress}
+              style={({ pressed }) => ({
+                flex: 1,
+                height: 54,
+                borderRadius: radius.pill,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 2,
+                paddingHorizontal: 4,
+                backgroundColor: focused ? colors.accent : 'transparent',
+                opacity: pressed ? 0.85 : 1,
+              })}
+            >
+              <AppIcon
+                name={iconName}
+                size={20}
+                color={focused ? colors.accentInk : colors.muted}
+                accent={focused ? colors.accent : colors.accent}
+                filled={focused}
+              />
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.82}
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: focused ? '800' : '600',
+                  color: focused ? colors.accentInk : colors.muted,
+                }}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function Tabs() {
+  const { t, colors } = useApp();
+
+  return (
+    <TabBarInsetProvider>
+      <Tab.Navigator
+        tabBar={(props) => <FloatingTabBar {...props} />}
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.bg },
+          headerTintColor: colors.ink,
+          headerTitleStyle: { fontWeight: '800', fontSize: 20 },
+          headerShadowVisible: false,
+          sceneStyle: { backgroundColor: colors.bg },
+        }}
+      >
+        <Tab.Screen
+          name="Home"
+          component={HomeScreen}
+          options={{
+            title: t('appName'),
+            tabBarLabel: t('tabHome'),
+            headerLeft: () => (
+              <View style={{ marginLeft: 16 }}>
+                <AppIcon name="hardhat" size={26} color={colors.ink} accent={colors.accent} />
+              </View>
+            ),
+          }}
+        />
+        <Tab.Screen
+          name="Attendance"
+          component={AttendanceScreen}
+          options={{ title: t('attendanceTitle'), tabBarLabel: t('tabAttendance') }}
+        />
+        <Tab.Screen
+          name="Workers"
+          component={WorkersScreen}
+          options={{ title: t('workersTitle'), tabBarLabel: t('tabWorkers') }}
+        />
+        <Tab.Screen
+          name="Reports"
+          component={ReportsScreen}
+          options={{ title: t('reportsTitle'), tabBarLabel: t('tabReports') }}
+        />
+        <Tab.Screen
+          name="Settings"
+          component={SettingsScreen}
+          options={{ title: t('settingsTitle'), tabBarLabel: t('tabSettings') }}
+        />
+      </Tab.Navigator>
+    </TabBarInsetProvider>
   );
 }
 
@@ -104,7 +201,7 @@ export default function RootNavigator() {
       screenOptions={{
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.ink,
-        headerTitleStyle: { fontWeight: '800' },
+        headerTitleStyle: { fontWeight: '800', fontSize: 20 },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.bg },
       }}

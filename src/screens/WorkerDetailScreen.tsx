@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Alert, Image, Linking, Pressable, Text, View } from 'react-native';
 
 import { MonthCalendar } from '../components/Calendar';
+import { AppIcon } from '../components/AppIcon';
 import { AppButton, Card, KeyValue, Screen, SectionTitle } from '../components/ui';
 import { useApp } from '../context/AppProvider';
 import { endOfMonth, monthKeyOf, startOfMonth, todayISO } from '../domain/date';
@@ -88,12 +89,14 @@ export default function WorkerDetailScreen() {
               width: 64,
               height: 64,
               borderRadius: 32,
-              backgroundColor: colors.primarySoft,
+              backgroundColor: colors.accentSoft,
+              borderWidth: 1,
+              borderColor: colors.accent,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Text style={{ fontSize: type.h2, fontWeight: '800', color: colors.primary }}>
+            <Text style={{ fontSize: type.h2, fontWeight: '800', color: colors.accentDeep }}>
               {worker.name.slice(0, 1).toUpperCase()}
             </Text>
           </View>
@@ -117,11 +120,13 @@ export default function WorkerDetailScreen() {
               height: 52,
               borderRadius: 26,
               backgroundColor: colors.successSoft,
+              borderWidth: 1,
+              borderColor: colors.border,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Text style={{ fontSize: 22 }}>📞</Text>
+            <AppIcon name="phone" size={22} color={colors.success} accent={colors.accent} />
           </Pressable>
         ) : null}
       </Card>

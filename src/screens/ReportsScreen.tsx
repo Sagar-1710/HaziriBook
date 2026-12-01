@@ -97,12 +97,12 @@ export default function ReportsScreen() {
       </Card>
 
       {!report || report.rows.length === 0 ? (
-        <EmptyState title={t('reportsTitle')} body={t('reportsEmpty')} />
+        <EmptyState icon="reports" title={t('reportsTitle')} body={t('reportsEmpty')} />
       ) : (
         <>
           <Card style={{ gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <IconBadge icon="📊" size={30} />
+              <IconBadge icon="reports" size={32} tone="accent" />
               <View style={{ flex: 1 }}>
                 <SectionTitle>{t('reportsRange')}</SectionTitle>
                 <Text style={{ fontSize: type.small, color: colors.ink, fontWeight: '700' }}>
@@ -111,12 +111,12 @@ export default function ReportsScreen() {
               </View>
             </View>
             {report.siteName ? (
-              <Text style={{ fontSize: type.small, color: colors.primary, fontWeight: '700' }}>
+              <Text style={{ fontSize: type.small, color: colors.accentDeep, fontWeight: '700' }}>
                 {t('reportsPdfSite', { site: report.siteName })}
               </Text>
             ) : null}
             <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-              <StatTile label={t('reportsTotalEarned')} value={money(report.totals.earned)} tone="primary" />
+              <StatTile label={t('reportsTotalEarned')} value={money(report.totals.earned)} tone="accent" />
               {!siteMode ? (
                 <>
                   <StatTile label={t('reportsTotalAdvances')} value={money(report.totals.advances)} tone="warn" />
@@ -130,7 +130,7 @@ export default function ReportsScreen() {
             </Text>
           </Card>
 
-          <AppButton label={t('reportsExport')} onPress={exportPdf} loading={busy} />
+          <AppButton label={t('reportsExport')} variant="accent" onPress={exportPdf} loading={busy} />
 
           {report.rows.map((row) => (
             <Card key={row.workerId} style={{ gap: 6 }}>

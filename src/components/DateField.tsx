@@ -5,6 +5,7 @@ import { useApp } from '../context/AppProvider';
 import { monthKeyOf } from '../domain/date';
 import { formatDateLong } from '../domain/format';
 import { type, radius } from '../theme/theme';
+import { AppIcon } from './AppIcon';
 import { MonthCalendar } from './Calendar';
 import { AppButton } from './ui';
 
@@ -48,11 +49,11 @@ export function DateField({
         }}
       >
         <Text style={{ fontSize: type.body, color: colors.ink, fontWeight: '600' }}>{formatDateLong(value, months)}</Text>
-        <Text style={{ fontSize: type.small, color: colors.primary, fontWeight: '700' }}>📅</Text>
+        <AppIcon name="calendar" size={20} color={colors.accentDeep} accent={colors.accent} />
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(4, 12, 24, 0.55)', justifyContent: 'center', padding: 16 }}>
+        <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 16 }}>
           <View style={{ backgroundColor: colors.card, borderRadius: radius.card, padding: 16, gap: 12 }}>
             <MonthCalendar
               monthKey={month}

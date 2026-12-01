@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Alert, Linking, Modal, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { type IconName } from '../components/AppIcon';
 import { PinPad } from '../components/PinPad';
 import { AppButton, AppSwitch, Card, Chip, IconBadge, Screen, SectionTitle, Sheet } from '../components/ui';
 import { useApp } from '../context/AppProvider';
@@ -29,7 +30,7 @@ import { type } from '../theme/theme';
 const APP_VERSION = '1.0.0';
 const REMINDER_BODY = 'Aaj ki hajri lagayi?';
 
-type ReminderNote = { icon: string; title: string; body: string; denied?: boolean };
+type ReminderNote = { icon: IconName; title: string; body: string; denied?: boolean };
 
 export default function SettingsScreen() {
   const navigation = useNavigation<RootNavigation>();
@@ -68,7 +69,7 @@ export default function SettingsScreen() {
     void (async () => {
       await cancelDailyReminder();
       updateSettings({ reminder: false });
-      setReminderNote({ icon: '🔕', title: t('settingsReminder'), body: t('settingsReminderOff') });
+      setReminderNote({ icon: 'bellOff', title: t('settingsReminder'), body: t('settingsReminderOff') });
     })();
   };
 
@@ -80,14 +81,14 @@ export default function SettingsScreen() {
 
     if (result === 'ok') {
       updateSettings({ reminder: true });
-      setReminderNote({ icon: '🔔', title: t('reminderOkTitle'), body: t('settingsReminderOn') });
+      setReminderNote({ icon: 'bell', title: t('reminderOkTitle'), body: t('settingsReminderOn') });
       return;
     }
     updateSettings({ reminder: false });
     setReminderNote(
       result === 'denied'
-        ? { icon: '🔒', title: t('reminderDeniedTitle'), body: t('reminderDeniedBody'), denied: true }
-        : { icon: '⚠️', title: t('reminderErrorTitle'), body: t('settingsReminderError') }
+        ? { icon: 'lock', title: t('reminderDeniedTitle'), body: t('reminderDeniedBody'), denied: true }
+        : { icon: 'alert', title: t('reminderErrorTitle'), body: t('settingsReminderError') }
     );
   };
 
@@ -251,7 +252,7 @@ export default function SettingsScreen() {
   return (
     <Screen>
       <Card style={{ gap: 14 }}>
-        <GroupHeader icon="🌐" title={t('settingsLanguage')} />
+        <GroupHeader icon="globe" title={t('settingsLanguage')} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {LANGUAGES.map((language) => (
             <Chip
@@ -265,7 +266,7 @@ export default function SettingsScreen() {
       </Card>
 
       <Card style={{ gap: 14 }}>
-        <GroupHeader icon="🎨" title={t('settingsTheme')} />
+        <GroupHeader icon="palette" title={t('settingsTheme')} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Chip
             label={t('settingsThemeLight')}
@@ -287,7 +288,7 @@ export default function SettingsScreen() {
 
       <Card style={{ gap: 14 }}>
         <SettingRow
-          icon="🔒"
+          icon="lock"
           title={t('settingsLock')}
           hint={t('settingsLockHint')}
           value={Boolean(settings.pin)}
@@ -322,7 +323,7 @@ export default function SettingsScreen() {
 
       <Card style={{ gap: 14 }}>
         <SettingRow
-          icon="🔔"
+          icon="bell"
           title={t('settingsReminder')}
           hint={t('settingsReminderHint')}
           value={settings.reminder}
@@ -331,15 +332,15 @@ export default function SettingsScreen() {
       </Card>
 
       <Card style={{ gap: 12 }}>
-        <GroupHeader icon="☁️" title={t('settingsCloud')} />
+        <GroupHeader icon="cloud" title={t('settingsCloud')} />
         {cloudUser ? (
           <>
-            <Text style={{ fontSize: type.small, color: colors.ink }}>
+            <Text style={{ fontSize: type.small, color: colors.ink, fontWeight: '600' }}>
               {t('cloudSignedInAs', { email: cloudUser })}
             </Text>
             <AppButton
               label={t('cloudBackupNow')}
-              variant="ghost"
+              variant="accent"
               onPress={() => void backupNow()}
               loading={cloudBusy === 'backup'}
             />
@@ -365,6 +366,7 @@ export default function SettingsScreen() {
           <>
             <AppButton
               label={t('cloudSignIn')}
+              variant="accent"
               onPress={() => void signInGoogle()}
               loading={cloudBusy === 'signin'}
             />
@@ -378,7 +380,7 @@ export default function SettingsScreen() {
       </Card>
 
       <Card style={{ gap: 12 }}>
-        <GroupHeader icon="🗂️" title={t('settingsData')} />
+        <GroupHeader icon="data" title={t('settingsData')} />
         <AppButton label={t('settingsSites')} variant="ghost" onPress={() => navigation.navigate('Sites')} />
         <Text style={{ fontSize: type.tiny, color: colors.muted, marginTop: -4 }}>{t('settingsSitesHint')}</Text>
         <AppButton label={t('settingsBackup')} variant="ghost" onPress={backup} />
@@ -389,14 +391,14 @@ export default function SettingsScreen() {
       </Card>
 
       <Card style={{ gap: 8 }}>
-        <GroupHeader icon="ℹ️" title={t('settingsAbout')} />
+        <GroupHeader icon="info" title={t('settingsAbout')} />
         <Text style={{ fontSize: type.small, color: colors.muted }}>{t('settingsAboutBody')}</Text>
         <Text style={{ fontSize: type.tiny, color: colors.muted }}>{t('settingsVersion', { version: APP_VERSION })}</Text>
       </Card>
 
       <Sheet visible={reminderAsk} onClose={() => setReminderAsk(false)}>
         <View style={{ alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
-          <IconBadge icon="🔔" size={64} />
+          <IconBadge icon="bell" size={64} tone="accent" />
           <Text
             style={{
               fontSize: type.h3,
@@ -413,14 +415,14 @@ export default function SettingsScreen() {
           </Text>
         </View>
         <View style={{ gap: 8, marginTop: 6 }}>
-          <AppButton label={t('reminderAllow')} onPress={() => void allowReminder()} loading={reminderBusy} />
+          <AppButton label={t('reminderAllow')} variant="accent" onPress={() => void allowReminder()} loading={reminderBusy} />
           <AppButton label={t('reminderLater')} variant="ghost" onPress={() => setReminderAsk(false)} />
         </View>
       </Sheet>
 
       <Sheet visible={reminderNote !== null} onClose={() => setReminderNote(null)}>
         <View style={{ alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
-          <IconBadge icon={reminderNote?.icon ?? '🔔'} size={64} tone={reminderNote?.denied ? 'warn' : 'primary'} />
+          <IconBadge icon={reminderNote?.icon ?? 'bell'} size={64} tone={reminderNote?.denied ? 'warn' : 'accent'} />
           <Text
             style={{ fontSize: type.h3, fontWeight: '800', color: colors.ink, textAlign: 'center', marginTop: 4 }}
           >
@@ -432,7 +434,7 @@ export default function SettingsScreen() {
         </View>
         <View style={{ gap: 8, marginTop: 6 }}>
           {reminderNote?.denied ? (
-            <AppButton label={t('reminderOpenSettings')} onPress={openPhoneSettings} />
+            <AppButton label={t('reminderOpenSettings')} variant="accent" onPress={openPhoneSettings} />
           ) : null}
           <AppButton label={t('gotIt')} variant={reminderNote?.denied ? 'ghost' : 'primary'} onPress={() => setReminderNote(null)} />
         </View>
@@ -446,7 +448,7 @@ export default function SettingsScreen() {
             onPress={closePin}
             style={{ paddingHorizontal: 20, paddingVertical: 14 }}
           >
-            <Text style={{ fontSize: type.body, fontWeight: '700', color: colors.primary }}>{t('close')}</Text>
+            <Text style={{ fontSize: type.body, fontWeight: '700', color: colors.accentDeep }}>{t('close')}</Text>
           </Pressable>
           {pinStep === 'enter' ? (
             <PinPad
@@ -486,10 +488,10 @@ function formatBackupTime(iso: string): string {
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
 }
 
-function GroupHeader({ icon, title }: { icon: string; title: string }) {
+function GroupHeader({ icon, title }: { icon: IconName; title: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <IconBadge icon={icon} size={30} />
+      <IconBadge icon={icon} size={32} tone="accent" />
       <SectionTitle>{title}</SectionTitle>
     </View>
   );
@@ -502,7 +504,7 @@ function SettingRow({
   value,
   onValueChange,
 }: {
-  icon: string;
+  icon: IconName;
   title: string;
   hint: string;
   value: boolean;
@@ -511,7 +513,7 @@ function SettingRow({
   const { colors } = useApp();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <IconBadge icon={icon} size={40} />
+      <IconBadge icon={icon} size={40} tone="accent" />
       <View style={{ flex: 1, gap: 1 }}>
         <Text style={{ fontSize: type.body, fontWeight: '700', color: colors.ink }}>{title}</Text>
         <Text style={{ fontSize: type.tiny, color: colors.muted }}>{hint}</Text>
